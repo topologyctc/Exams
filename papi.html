@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Somali Settings Quiz</title>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Segoe UI;}
+
+body{
+  min-height:100vh;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  background:linear-gradient(135deg,#063b2d,#1f7a57);
+  padding:15px;
+}
+
+.card{
+  width:100%;
+  max-width:540px;
+  background:rgba(0,0,0,0.3);
+  backdrop-filter:blur(12px);
+  border-radius:20px;
+  padding:18px;
+  color:white;
+  box-shadow:0 10px 40px rgba(0,0,0,0.5);
+  animation:fade 0.5s ease;
+}
+
+@keyframes fade{
+  from{opacity:0;transform:translateY(20px);}
+  to{opacity:1;transform:translateY(0);}
+}
+
+h2{font-size:20px;margin-bottom:10px;}
+h3{font-size:18px;margin:10px 0;}
+
+input{
+  width:100%;
+  padding:12px;
+  border:none;
+  border-radius:10px;
+  margin-bottom:10px;
+  font-size:16px;
+}
+
+button{
+  width:100%;
+  padding:12px;
+  border:none;
+  border-radius:10px;
+  background:#00c853;
+  color:white;
+  font-size:16px;
+  cursor:pointer;
+  transition:0.2s;
+}
+
+button:active{transform:scale(0.97);}
+
+.timer{
+  text-align:right;
+  color:#ffeb3b;
+  font-weight:bold;
+}
+
+.bar{
+  height:6px;
+  background:#ffffff30;
+  border-radius:10px;
+  overflow:hidden;
+  margin:10px 0;
+}
+
+.fill{
+  height:100%;
+  width:0%;
+  background:#00e676;
+  transition:0.3s;
+}
+
+.option{
+  padding:12px;
+  margin:8px 0;
+  border-radius:10px;
+  background:rgba(255,255,255,0.1);
+  cursor:pointer;
+  transition:0.2s;
+}
+
+.option:hover{background:rgba(255,255,255,0.2);}
+.correct{background:#00c853 !important;}
+.wrong{background:#e53935 !important;}
+
+.board{
+  margin-top:10px;
+  font-size:14px;
+  background:rgba(0,0,0,0.3);
+  padding:10px;
+  border-radius:10px;
+}
+
+@media(max-width:500px){
+  h3{font-size:16px;}
+}
+</style>
+</head>
+
+<body>
+
+<div class="card" id="app"></div>
+
+<script>
+
+// 25 QUESTIONS (Somali Settings)
+const questions = [
+{q:"What is personalization?",a:["Customize appearance","Delete apps","Repair hardware","Internet speed"],c:"Customize appearance"},
+{q:"System settings purpose?",a:["Only wallpaper","Manage device","Play music","Take photos"],c:"Manage device"},
+{q:"Language settings used for?",a:["Battery","Change language","Storage","Camera"],c:"Change language"},
+{q:"Account settings used for?",a:["Ringtone","User login","Brightness","WiFi"],c:"User login"},
+{q:"Devices settings used for?",a:["Connect devices","Edit photos","Games","Calculator"],c:"Connect devices"},
+{q:"Time settings used for?",a:["Password","Set date/time","Delete files","Install apps"],c:"Set date/time"},
+{q:"Notifications controlled by?",a:["System","Games","Photos","Battery"],c:"System"},
+{q:"Personalization includes?",a:["Themes","Files","CPU","RAM"],c:"Themes"},
+{q:"Example of language?",a:["English","Battery","Storage","Mouse"],c:"English"},
+{q:"Example account?",a:["Google","Paint","Excel","Camera"],c:"Google"},
+{q:"System controls?",a:["Hardware & software","Only games","Only apps","Only photos"],c:"Hardware & software"},
+{q:"Devices include?",a:["Phones & printers","Only apps","Only files","Only videos"],c:"Phones & printers"},
+{q:"Time format example?",a:["12h/24h","RGB","PNG","USB"],c:"12h/24h"},
+{q:"Personalization changes?",a:["Look & feel","Virus","Battery","CPU"],c:"Look & feel"},
+{q:"System update belongs to?",a:["System","Account","Language","Theme"],c:"System"},
+{q:"Language change affects?",a:["Text language","Battery","Camera","Speaker"],c:"Text language"},
+{q:"Account stores?",a:["User data","Wallpaper","Games","Sound"],c:"User data"},
+{q:"Device pairing means?",a:["Connect devices","Delete apps","Change theme","Update OS"],c:"Connect devices"},
+{q:"Time zone setting?",a:["Location time","Games","Files","Apps"],c:"Location time"},
+{q:"Settings app is used for?",a:["Control phone","Play games","Take photos","Watch videos"],c:"Control phone"},
+{q:"System example?",a:["Android/iOS","Word","Excel","Chrome only"],c:"Android/iOS"},
+{q:"Language affects?",a:["Menu text","Battery","CPU","Camera"],c:"Menu text"},
+{q:"Account login example?",a:["Password sign in","Wallpaper","Theme","Brightness"],c:"Password sign in"},
+{q:"Devices can be?",a:["Bluetooth speakers","Photos","Videos","Files"],c:"Bluetooth speakers"},
+{q:"Personalization goal?",a:["User experience","Delete data","Break system","Slow phone"],c:"User experience"}
+];
+
+let quiz=[],i=0,score=0,wrong=0,timer,time=100,user="";
+
+// SOUND
+function beep(type){
+let ctx=new AudioContext();
+let o=ctx.createOscillator();
+o.frequency.value=type==="correct"?700:200;
+o.connect(ctx.destination);
+o.start();
+setTimeout(()=>o.stop(),120);
+}
+
+// SHUFFLE
+function shuffle(a){
+for(let i=a.length-1;i>0;i--){
+let j=Math.floor(Math.random()*(i+1));
+[a[i],a[j]]=[a[j],a[i]];
+}
+}
+
+// START SCREEN
+function startScreen(){
+document.getElementById("app").innerHTML=`
+<h2>⚙️ Somali Settings Quiz (25)</h2>
+<input id="name" placeholder="Enter name">
+<button onclick="start()">Start Quiz</button>
+<div class="board">${board()}</div>
+`;
+}
+
+// LEADERBOARD
+function board(){
+let d=JSON.parse(localStorage.getItem("lb")||"[]");
+return "<b>🏆 Leaderboard</b><br>"+
+d.slice(0,5).map((x,i)=>`${i+1}. ${x.name} - ${x.score}`).join("<br>");
+}
+
+// START
+function start(){
+user=document.getElementById("name").value;
+if(!user)return alert("Enter name");
+
+quiz=JSON.parse(JSON.stringify(questions));
+shuffle(quiz);
+quiz.forEach(q=>shuffle(q.a));
+
+i=0;score=0;wrong=0;
+load();
+}
+
+// LOAD
+function load(){
+let q=quiz[i];
+
+document.getElementById("app").innerHTML=`
+<div class="timer">⏱ <span id="t">${time}</span>s</div>
+<div class="bar"><div class="fill" id="f"></div></div>
+
+<h3>${q.q}</h3>
+<div id="opts"></div>
+<button id="btn" onclick="next()" disabled>Next</button>
+`;
+
+document.getElementById("f").style.width=(i/quiz.length)*100+"%";
+
+q.a.forEach(opt=>{
+let d=document.createElement("div");
+d.className="option";
+d.innerText=opt;
+d.onclick=()=>pick(d,opt);
+document.getElementById("opts").appendChild(d);
+});
+
+timerStart();
+}
+
+// TIMER (100s)
+function timerStart(){
+time=100;
+clearInterval(timer);
+
+timer=setInterval(()=>{
+document.getElementById("t").innerText=time;
+
+if(time<=0){
+clearInterval(timer);
+finish();
+}
+time--;
+},1000);
+}
+
+// PICK
+function pick(el,opt){
+let correct=quiz[i].c;
+
+document.querySelectorAll(".option").forEach(o=>{
+o.style.pointerEvents="none";
+if(o.innerText===correct)o.classList.add("correct");
+});
+
+if(opt===correct){
+score++;
+beep("correct");
+}else{
+wrong++;
+el.classList.add("wrong");
+beep("wrong");
+}
+
+document.getElementById("btn").disabled=false;
+clearInterval(timer);
+}
+
+// NEXT
+function next(){
+i++;
+if(i<quiz.length)load();
+else finish();
+}
+
+// FINISH
+function finish(){
+
+let d=JSON.parse(localStorage.getItem("lb")||"[]");
+d.push({name:user,score});
+d.sort((a,b)=>b.score-a.score);
+localStorage.setItem("lb",JSON.stringify(d));
+
+document.getElementById("app").innerHTML=`
+<h2>🎉 Finished</h2>
+<p>Score: ${score}/25</p>
+<p>Wrong: ${wrong}</p>
+<button onclick="startScreen()">Restart</button>
+<div class="board">${board()}</div>
+`;
+}
+
+startScreen();
+
+</script>
+
+</body>
+</html>
